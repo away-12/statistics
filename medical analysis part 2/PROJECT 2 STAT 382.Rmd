@@ -1,0 +1,297 @@
+---
+title: "Project-2 STAT 382"
+author: "Arya Wayal"
+date: "2025-11-19"
+output:
+  html_document: default
+  pdf_document: default
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+library(knitr)
+```
+
+# **Task 1: Converting Variables to Factors**
+
+```{r import}
+medical <- read.csv("medicaldata2.csv")
+medical$Gallstone_Status <- factor(medical$Gallstone_Status,
+levels = c(0,1),
+labels = c("Yes","No"))
+
+medical$Comorbidity <- factor(medical$Comorbidity,
+levels = c(0,1,2,3),
+labels = c("0","1","2","3"),
+ordered = TRUE)
+
+medical$CAD <- factor(medical$CAD,
+levels = c(0,1),
+labels = c("No","Yes"))
+
+medical$Diabetes_Mellitus <- factor(medical$Diabetes_Mellitus,
+levels = c(0,1),
+labels = c("No","Yes"))
+
+medical$Hepatic_Fat_Accumulation <- factor(medical$Hepatic_Fat_Accumulation,
+levels = c(0,1,2,3),
+labels = c("None","Grade1","Grade2","Grade3"),
+ordered = TRUE)
+
+medical$Age_Class <- factor(medical$Age_Class,
+levels = c("Younger","Lower Middle","Upper Middle","Elder"),
+ordered = TRUE)
+
+str(medical)
+```
+
+# **Task 2:Simple Linear Regression Model (Total Body Fat Ratio vs Body Protein Content) **
+
+```{r Task2, echo=TRUE}
+# Scatterplot
+plot(medical$Body_Protein_Content,
+     medical$Total_Body_Fat_Ratio,
+     xlab = "Body Protein Content (%)",
+     ylab = "Total Body Fat Ratio (%)",
+     main = "Scatterplot of Body Protein Content vs Total Body Fat Ratio")
+
+
+# Fit simple linear regression model
+model1 <- lm(Total_Body_Fat_Ratio ~ Body_Protein_Content, data = medical)
+abline(model1,col="red",lwd=2)
+
+# Show model summary (coefficients, p-value, R-squared)
+summary(model1)
+# 1. Linearity — Residuals vs Fitted
+res <- residuals(model1)
+fit <- fitted(model1)
+
+plot(fit, res,
+     xlab = "Fitted Values",
+     ylab = "Residuals",
+     main = "Residuals vs Fitted")
+abline(h = 0, col = "red")
+
+# 2. Normality — QQ Plot with line
+qqnorm(res, main = "QQ Plot of Residuals")
+qqline(res, col = "red")
+
+# Shapiro-Wilk Test
+shapiro.test(res)
+
+# 3. Equal Variance — Scale-Location alternative 
+plot(fit, sqrt(abs(res)),
+     xlab = "Fitted Values",
+     ylab = "Sqrt(|Residuals|)",
+     main = "Scale-Location Plot Alternative")
+
+cor(medical$Body_Protein_Content, medical$Total_Body_Fat_Ratio)
+```
+
+To examine whether Body Protein Content predicts Total Body Fat Ratio, I began with a scatterplot, which showed a clear downward trend indicating that higher protein content is associated with lower body fat. I then checked the regression assumptions. The residuals-versus-fitted plot did not show a strong pattern, so the linearity assumption is reasonably met. The QQ plot and the Shapiro-Wilk test (p-value = 0.5171) showed that the residuals are approximately normal. The scale-location plot suggested that the spread of the residuals is fairly consistent, so the equal variance assumption is acceptable. I then performed the hypothesis test at the 5% significance level. The hypotheses were:
+H0: beta1 = 0 (Body Protein Content does not explain variation in Total Body Fat Ratio)
+Ha: beta1 != 0 (Body Protein Content does explain variation).
+The regression output showed that the p-value for beta1 was extremely small (less than 2e-16), so I rejected the null hypothesis and concluded that Body Protein Content is a significant predictor of Total Body Fat Ratio. The regression equation from the model is:
+Total Body Fat Ratio = 70.2057 − 2.6242 × Body Protein Content.
+The R-squared value is about 0.49, meaning that approximately 49% of the variation in Total Body Fat Ratio is explained by Body Protein Content. The Pearson correlation coefficient is −0.703, which indicates a strong negative linear association. Both the correlation and R-squared values suggest that the model fits the data fairly well and that Body Protein Content is meaningfully related to Total Body Fat Ratio.
+
+# **Task 3: Multiple Linear Regression Model**
+
+```{r Task3, echo=TRUE}
+
+# Fit multiple regression model
+model2 <- lm(Total_Body_Water ~ Height + Weight + Body_Protein_Content, 
+             data = medical)
+
+# Model summary
+summary(model2)
+
+
+# Residuals and fitted values
+res2 <- residuals(model2)
+fit2 <- fitted(model2)
+
+# 1. Linearity — Residuals vs Fitted
+plot(fit2, res2,
+     xlab = "Fitted Values",
+     ylab = "Residuals",
+     main = "Residuals vs Fitted (Linearity Check)")
+abline(h = 0, col = "red")
+
+# 2. Normality — QQ Plot
+qqnorm(res2, main = "QQ Plot of Residuals")
+qqline(res2, col = "red")
+
+# Shapiro-Wilk test
+shapiro.test(res2)
+
+# 3. Equal Variance — Scale-Location Alternative
+plot(fit2, sqrt(abs(res2)),
+     xlab = "Fitted Values",
+     ylab = "Sqrt(|Residuals|)",
+     main = "Scale-Location Plot Alternative")
+
+# 4. Independence — Durbin-Watson Test
+library(car) #will run after you install the library
+durbinWatsonTest(model2)
+
+
+# Get R-squared and Adjusted R-squared
+
+summary(model2)$r.squared
+summary(model2)$adj.r.squared
+
+
+# Check individual predictors
+
+summary(model2)$coefficients
+```
+To examine whether Height, Weight, and Body_Protein_Content predict Total_Body_Water, I fit a multiple linear regression model with these three predictors. I first checked the regression assumptions. The residuals-versus-fitted plot showed no strong pattern, so the linearity assumption appears reasonable. The QQ plot and the Shapiro-Wilk test (p-value extremely small) showed that the residuals are not perfectly normal, but the model is still usable. The scale-location plot indicated fairly consistent spread across fitted values, so the equal variance assumption is acceptable. Although this dataset is not a time series, I checked independence using the Durbin-Watson test, which produced a value close to 2 and a very large p-value, meaning there is no evidence of autocorrelation, so the independence assumption is satisfied.
+
+Next, I tested whether the predictors together help explain variation in Total_Body_Water at the 3% significance level. The hypotheses were:
+H0: beta1 = beta2 = beta3 = 0 (none of the predictors explain Total_Body_Water)
+Ha: at least one beta (is not equal to) != 0 (at least one predictor is useful).
+The p-value for the overall model was less than 2e-16, so I rejected H0 and concluded that the predictors collectively explain a significant amount of variation in Total_Body_Water. The R^2 value was about 0.779, and the adjusted R^2 value was about 0.777, meaning that around 78% of the variation in Total_Body_Water is explained by the model, which indicates a strong fit.
+
+Because the overall model was significant, I then checked each predictor individually. The hypotheses for each variable were:
+H0: betai = 0 (the predictor is not useful)
+Ha: betai != 0 (the predictor is useful).
+At the 3% significance level, Height and Weight both had p-values far below 0.03, so I rejected the null hypothesis for both and concluded that Height and Weight are significant predictors of Total_Body_Water. Body_Protein_Content had a p-value of 0.355, which is greater than 0.03, so I failed to reject its null hypothesis and concluded that Body_Protein_Content is not an important predictor in this model. These decisions were made by comparing each predictor’s p-value to the 3% significance level. Overall, Height and Weight are the key predictors of Total_Body_Water, while Body_Protein_Content is not significant in this multiple regression model.
+
+
+
+# **Task 4: One-Way ANOVA (Total Body Fat Ratio by Age Class) **
+
+```{r Task4, echo=TRUE}
+
+# Boxplot
+boxplot(Total_Body_Fat_Ratio ~ Age_Class, data = medical,
+        main = "Total Body Fat Ratio by Age Class",
+        xlab = "Age Class",
+        ylab = "Total Body Fat Ratio")
+
+# Fit one-way ANOVA
+anova1 <- aov(Total_Body_Fat_Ratio ~ Age_Class, data = medical)
+summary(anova1)
+
+# Extract residuals
+res4 <- residuals(anova1)
+
+# Normality check — QQ Plot
+qqnorm(res4, main = "QQ Plot of ANOVA Residuals")
+qqline(res4, col = "red")
+
+# Shapiro-Wilk Test
+shapiro.test(res4)
+
+# Equal variance — Residuals vs Fitted
+fit4 <- fitted(anova1)
+plot(fit4, res4,
+     xlab = "Fitted Values",
+     ylab = "Residuals",
+     main = "Residuals vs Fitted (Equal Variance Check)")
+abline(h = 0, col = "red")
+
+# Tukey test
+TukeyHSD(anova1)
+```
+
+To check whether the ANOVA assumptions were met, I looked at the QQ plot, the Shapiro-Wilk test, and the residuals-versus-fitted plot. The QQ plot showed that most points followed the straight line, although the ends of the plot curved away, suggesting that the residuals are not perfectly normal. The Shapiro-Wilk test had a p-value of 0.02595, which is slightly below 0.05, meaning the residuals are not perfectly normally distributed. Even though normality is not perfect, ANOVA is usually robust to small violations. The residuals-versus-fitted plot showed that the spread of residuals was fairly even across the fitted values, so the equal-variance assumption appears reasonably met. Based on all these checks, the assumptions were acceptable enough to continue with the ANOVA test.
+
+I then performed a one-way ANOVA to test whether the mean Total Body Fat Ratio differs across the four Age Class groups at the 2% significance level. The hypotheses were:
+H0: all age groups have the same mean Total Body Fat Ratio (mu1 = mu2 = mu3 = mu4).
+Ha: at least one age group has a different mean.
+The ANOVA p-value was 0.00033, which is far below the 0.02 significance level. Because of this, I rejected the null hypothesis and concluded that Total Body Fat Ratio does differ across at least one of the Age Class groups. To understand which groups were different, I used the Tukey test. The Tukey test showed that several pairs of groups had statistically different means. Specifically, Lower Middle vs Younger and Upper Middle vs Younger both had adjusted p-values below 0.02, meaning these age groups differ in average Total Body Fat Ratio. Other pairwise comparisons had p-values above 0.02, so those groups did not show statistically significant differences. Since the overall ANOVA was significant, performing the Tukey test was appropriate to identify where the differences occurred.
+
+# **Task 5: Two-Way ANOVA with Interaction (Diabetes x Hepatic Fat on Triglyceride)**
+
+```{r Task5, echo=TRUE}
+
+# Bar chart of average Triglyceride for each Diabetes x Hepatic Fat group
+avg_matrix <- tapply(
+  medical$Triglyceride,
+  list(medical$Diabetes_Mellitus, medical$Hepatic_Fat_Accumulation),
+  mean,
+  na.rm = TRUE
+)
+
+barplot(
+  avg_matrix,
+  main = "Average Triglyceride by Diabetes and Hepatic Fat",
+  xlab = "Hepatic Fat Accumulation",
+  ylab = "Mean Triglyceride",
+  beside = TRUE,
+  legend.text = TRUE, args.legend = list(x = "topleft"),
+  col=c("lightgreen","darkgreen")
+)
+
+# Two-Way ANOVA with Interaction
+anova5 <- aov(Triglyceride ~ Diabetes_Mellitus * Hepatic_Fat_Accumulation,
+              data = medical)
+
+summary(anova5)
+
+# Extract residuals
+res5 <- residuals(anova5)
+
+# Normality Check — QQ Plot
+qqnorm(res5, main = "QQ Plot of ANOVA Residuals")
+qqline(res5, col = "red")
+
+# Shapiro-Wilk Test
+shapiro.test(res5)
+
+# Equal Variance Check — Residuals vs Fitted
+fit5 <- fitted(anova5)
+
+plot(
+  fit5, res5,
+  xlab = "Fitted Values",
+  ylab = "Residuals",
+  main = "Residuals vs Fitted (Equal Variance Check)"
+)
+abline(h = 0, col = "red")
+```
+
+To study how Diabetes_Mellitus and Hepatic_Fat_Accumulation affect Triglyceride levels, I first created a bar chart showing the average Triglyceride level for every combination of diabetes status and hepatic fat grade. The chart showed clear differences across the levels of hepatic fat, and the diabetic groups tended to have higher triglycerides in several categories.
+
+Next, I checked the ANOVA assumptions. The QQ plot showed that the residuals deviate from the straight reference line, especially in the tails, which means the residuals are not perfectly normally distributed. The Shapiro–Wilk test also had a very small p-value (p < 2.2e-16), confirming non-normality. For the equal variance assumption, the residuals vs fitted plot showed a wide spread of residuals that increases for some fitted values, suggesting that equal variance is not perfectly satisfied. Even though the assumptions are not ideal, ANOVA is still fairly robust with large samples, so we continued the analysis as required.
+
+I conducted a two-way ANOVA with interaction to determine whether Diabetes_Mellitus, Hepatic_Fat_Accumulation, and their interaction affect Triglyceride levels. The hypotheses tested were:
+
+Interaction Effect:
+H0: Beta_{interaction} = 0
+
+H1: Beta_{interaction} != 0
+
+The p-value for the interaction was 0.573, which is greater than the 8% significance level (0.08).
+Decision: Fail to reject H0.
+Conclusion: There is no significant interaction between diabetes and hepatic fat. This means the effect of diabetes on triglycerides does not depend on the hepatic fat level.
+
+Main Effect of Diabetes_Mellitus:
+Since the interaction is not significant, we are allowed to test main effects.
+
+H0: mean_No = mean_Yes
+HA: mean_No != mean_Yes
+
+The p-value for Diabetes_Mellitus was 8.54e-05, which is much smaller than 0.08.
+Decision: Reject H₀.
+Conclusion: Diabetes status has a significant effect on Triglyceride levels. People with diabetes tend to have different (and generally higher) Triglyceride levels than those without diabetes.
+
+Main Effect of Hepatic_Fat_Accumulation:
+Let mean1, mean2, mean3, mean4 represent the mean triglyceride levels for the four hepatic fat grades.
+
+H0: mean1 = mean2 = mean3 = mean4
+
+HA: At least one mean differs
+
+The p-value was 2.17e-07, which is also far below 0.08.
+Decision: Reject H₀.
+Conclusion: Hepatic fat accumulation has a strong significant effect on Triglyceride levels. As the grade of hepatic fat increases, triglyceride levels tend to change significantly.
+
+The assumptions of ANOVA were not perfectly met, but analysis continued as required.
+The interaction effect is not significant, so we interpret the main effects.
+Both main effects are significant at the 8% level:
+Diabetes_Mellitus significantly affects Triglyceride levels.
+Hepatic_Fat_Accumulation significantly affects Triglyceride levels.
+No Tukey test is needed because the assignment specifically says do NOT perform a Tukey test for Task 5.

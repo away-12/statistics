@@ -1,0 +1,313 @@
+---
+title: "Project 1"
+author: "Arya Wayal"
+date: "2025-10-15"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+library(knitr)
+```
+
+
+
+# **Task 1: R Markdown Setup & Data Import**
+
+I’m going to knit my file to an HTML document first. After that, I’ll open the HTML file in my web browser and use Print and Save as PDF to make the final PDF version of my report.
+
+The .RMD file is the source file that includes my written explanations and the R code used to create the report. The .PDF file is the final version that shows all the results, tables, and graphs after the code has been run. The PDF is what should be read and graded, while the RMD shows how I created it.
+
+
+```{r import}
+medical <- read.csv("medicaldata1.csv", header = TRUE)
+head(medical, 6)
+```
+
+
+# **Task 2: Convert Selected Variables to Factors **
+```{r task2-factors, echo=TRUE, message=FALSE, warning=FALSE}
+# Binary factors
+medical$Gallstone_Status    <- factor(medical$Gallstone_Status, levels = c(0,1),
+                                      labels = c("Yes","No"))     # 0=Yes, 1=No
+medical$CAD                 <- factor(medical$CAD, levels = c(0,1),
+                                      labels = c("No","Yes"))
+medical$Diabetes_Mellitus   <- factor(medical$Diabetes_Mellitus, levels = c(0,1),
+                                      labels = c("No","Yes"))
+
+# Ordered factors
+medical$Comorbidity <- factor(medical$Comorbidity,
+                              levels = c(0,1,2,3),
+                              labels = c("None","One","Two","Three+"),
+                              ordered = TRUE)
+
+medical$Hepatic_Fat_Accumulation <- factor(medical$Hepatic_Fat_Accumulation,
+                              levels = c(0,1,2,3),
+                              labels = c("None","Grade 1 (mild)","Grade 2 (moderate)","Grade 3 (severe)"),
+                              ordered = TRUE)
+```
+
+# **Task 3: Describe BodyProteinContent **
+```{r task3-body-protein-content, echo=TRUE, message=FALSE, warning=FALSE}
+# Examine Body_Protein_Content
+bpc <- medical$Body_Protein_Content
+
+# 1. Check for missing values
+sum(is.na(bpc))
+
+# 2. Histogram (overall shape)
+hist(bpc,
+     main = "Distribution of Body_Protein_Content",
+     xlab = "Body Protein Content (%)",
+     col = "lightblue",
+     breaks = "FD")
+
+# 3. Boxplot (center, spread, outliers)
+boxplot(bpc,
+        horizontal = TRUE,
+        main = "Boxplot of Body_Protein_Content",
+        xlab = "Body Protein Content (%)",
+        col = "lightgreen")
+
+# 4. Descriptive statistics
+bpc_stats <- c(
+  n      = sum(!is.na(bpc)),
+  min    = min(bpc, na.rm = TRUE),
+  q1     = quantile(bpc, 0.25, na.rm = TRUE),
+  median = median(bpc, na.rm = TRUE),
+  mean   = mean(bpc, na.rm = TRUE),
+  q3     = quantile(bpc, 0.75, na.rm = TRUE),
+  max    = max(bpc, na.rm = TRUE),
+  sd     = sd(bpc, na.rm = TRUE),
+  iqr    = IQR(bpc, na.rm = TRUE)
+)
+round(bpc_stats, 2)
+```
+The Body Protein Content variable shows the percentage of a person’s body made up of protein. There are 317 people in the dataset, and none of the values are missing. The average and middle values (mean = 15.97%, median = 15.87%) are almost the same, meaning the data is fairly balanced and not skewed to one side.
+
+Most people have protein values between 14.5% and 17.4%, with only a few having very low or very high values. The histogram looks like a bell shape, showing that most people are close to the average. The boxplot also shows a few small dots on each end, which are outliers—people with slightly unusual protein levels.
+
+Overall, the data shows that most people’s body protein content is around 16%, with only small differences between individuals.
+
+# **Task 4: Describe Comorbidity **
+
+```{r task4-comorbidity, echo=TRUE, message=FALSE, warning=FALSE}
+# Frequency and proportion tables for Comorbidity
+tab_com  <- table(medical$Comorbidity)         # counts by category
+prop_com <- prop.table(tab_com)                 # proportions
+
+tab_com
+round(100 * prop_com, 1)
+
+# Bar plot (clearly labeled)
+barplot(tab_com,
+        main = "Distribution of Comorbidity Levels",
+        xlab = "Comorbidity Category",
+        ylab = "Number of Individuals")
+```
+The data shows that most people in the study have no other health conditions besides the main one being measured. About 216 people (68%) have no comorbidities, while 98 people (31%) have one. Only 1 person has two, and 2 people have three or more.
+
+The bar graph shows this clearly, the first bar (for “None”) is the tallest, and the bars get much shorter as the number of comorbidities increases.
+
+This means that most participants are relatively healthy, with only a few individuals experiencing multiple health problems.
+
+# **Task 5: GallstoneStatus vs. HepaticFatAccumulation **
+```{r task5-gallstone-hepatic, echo=TRUE, message=FALSE, warning=FALSE}
+# Contingency table of Gallstone Status by Hepatic Fat Accumulation
+tab_g_h <- table(medical$Gallstone_Status, medical$Hepatic_Fat_Accumulation)
+tab_g_h
+
+# Conditional distributions (column percentages)
+prop_by_hepatic <- prop.table(tab_g_h, margin = 2)  # column proportions
+round(100 * prop_by_hepatic, 1)
+
+# Side-by-side barplot
+barplot(prop_by_hepatic,
+        beside = TRUE,
+        ylim = c(0, 1),
+        main = "Gallstone Status by Hepatic Fat Accumulation",
+        xlab = "Hepatic Fat Accumulation (Grades)",
+        ylab = "Proportion within Grade",
+        col = c("skyblue", "lightgreen"))
+legend("topright", legend = rownames(prop_by_hepatic), fill = c("skyblue", "lightgreen"))
+```
+The Gallstone Status by Hepatic Fat Accumulation graph shows how gallstones relate to different levels of fat in the liver. Each pair of bars compares people with and without gallstones for a certain liver-fat grade.
+
+In the “None” group (no liver fat), the proportions are almost the same—about 52% have gallstones and 48% do not. In Grade 1 (mild fat), a much larger share of people have gallstones (around 80%) compared to those without (20%). In Grade 2 (moderate fat), the trend flips—about 39% have gallstones, and 61% do not. In Grade 3 (severe fat), both groups are equal at 50% each.
+
+These percentages show that gallstone rates change across liver-fat grades. People with mild liver fat (Grade 1) are most likely to have gallstones, while those with moderate fat (Grade 2) are least likely.
+
+Overall, gallstone presence appears to vary with hepatic fat levels. The differences seen in the bar plot suggest that liver-fat buildup might play a role in whether someone develops gallstones.
+
+# **Task 6: Normality of LeanMass **
+```{r task6-normality, echo=TRUE, message=FALSE, warning=FALSE}
+# Task 6: Check if Lean_Mass is normally distributed
+
+x <- medical$Lean_Mass
+x <- x[!is.na(x)]  # remove missing values
+
+# 1. Histogram for visual shape
+hist(x,
+     main = "Histogram of Lean_Mass",
+     xlab = "Lean Mass (%)",
+     col = "lightblue",
+     breaks = "FD")
+
+# 2. Q-Q Plot (compares data to a normal distribution)
+qqnorm(x, main = "Q-Q Plot of Lean_Mass")
+qqline(x, col = "red", lwd = 2)
+
+# 3. Calculate skewness and kurtosis
+skewness <- function(v) {
+  v <- v - mean(v)
+  m3 <- mean(v^3)
+  (m3) / (sd(v)^3)
+}
+excess_kurtosis <- function(v) {
+  v <- v - mean(v)
+  m4 <- mean(v^4)
+  (m4) / (sd(v)^4) - 3
+}
+
+c(skew = round(skewness(x), 3),
+  excess_kurtosis = round(excess_kurtosis(x), 3))
+
+# 4. Shapiro-Wilk normality test (alpha = 0.03)
+shapiro.test(x)
+```
+The variable Lean Mass shows the percentage of a person’s body made up of muscle and lean tissue. The histogram looks roughly bell-shaped and centered around 70%, and the Q-Q plot shows most points close to the red line. This means the data is mostly symmetric and close to normal.
+
+The skewness (-0.117) is near zero, showing almost no skew, and the kurtosis (-0.519) suggests the curve is slightly flatter than a perfect bell shape.
+
+From the Shapiro–Wilk test 
+H0 (null): Lean Mass is normally distributed.
+H1 (alternative): Lean Mass is not normally distributed.
+Significance level (α): 0.03
+
+The test result gave a p-value = 0.07566, which is greater than 0.03.
+
+Decision: Fail to reject the null hypothesis.
+
+Conclusion: There is no strong evidence that Lean Mass is not normal, so it is reasonable to assume that the variable is approximately normally distributed.
+
+# **Task 7: Create AgeClass & Compare TotalBodyFatRatio **
+
+```{r task7-age-class, echo=TRUE, message=FALSE, warning=FALSE}
+# Create ordered Age_Class
+medical$Age_Class <- cut(
+  medical$Age,
+  breaks = c(-Inf, 40, 55, 65, Inf),
+  labels = c("Younger", "Lower Middle", "Upper Middle", "Elder"),
+  right = FALSE
+)
+medical$Age_Class <- factor(medical$Age_Class, ordered = TRUE)
+
+# Boxplot: Total_Body_Fat_Ratio by Age_Class
+boxplot(Total_Body_Fat_Ratio ~ Age_Class, data = medical,
+        main = "Total Body Fat Ratio by Age Class",
+        xlab = "Age Class",
+        ylab = "Total Body Fat Ratio (%)")
+
+# Group summary statistics (center & spread)
+tbfr_summ <- aggregate(
+  Total_Body_Fat_Ratio ~ Age_Class, data = medical,
+  FUN = function(v) c(n = sum(!is.na(v)),
+                      mean = mean(v, na.rm = TRUE),
+                      median = median(v, na.rm = TRUE),
+                      sd = sd(v, na.rm = TRUE),
+                      IQR = IQR(v, na.rm = TRUE))
+)
+
+# Tidy the aggregated output into a neat table
+tbfr_by_age <- data.frame(
+  Age_Class = tbfr_summ$Age_Class,
+  tbfr_summ$Total_Body_Fat_Ratio
+)
+tbfr_by_age <- within(tbfr_by_age, {
+  mean   <- round(mean,   2)
+  median <- round(median, 2)
+  sd     <- round(sd,     2)
+  IQR    <- round(IQR,    2)
+})
+tbfr_by_age
+```
+The boxplot shows that Total Body Fat Ratio increases with age. Younger people have the lowest fat ratios (median = 23.6%), while the ratios gradually rise through the age groups — Lower Middle (= 28.1%), Upper Middle (= 29.9%), and Elder (= 32.8%).
+
+The spread (IQR) also grows slightly with age, meaning there is more variation in body fat among older individuals. The Elder group shows both higher averages and a wider range of values compared to the Younger group.
+
+Overall, both the boxplot and the summary statistics show a clear upward trend: older people tend to have higher total body fat ratios than younger ones.
+
+# **Task 8: Test Mean Lean_Mass > 70 **
+
+```{r task8-leanmass-test, echo=TRUE, message=FALSE, warning=FALSE}
+# Task 8: One-sample t-test for Lean_Mass > 70
+x <- medical$Lean_Mass
+x <- x[!is.na(x)]  # remove missing values
+
+# 1. Perform one-sample t-test
+t_test_result <- t.test(x, mu = 70, alternative = "greater", conf.level = 0.94)  # 1 - 0.06 = 0.94 CI
+t_test_result
+```
+The purpose of this test is to find out whether the average Lean Mass in the population is greater than 70%.
+
+Hypotheses:
+
+H0 (null): The population mean Lean Mass = 70%.
+
+H1 (alternative): The population mean Lean Mass > 70%.
+
+Significance level : 0.06 (6%)
+
+The t-test result gives t = 3.40, p-value = 0.00037, and a 94% lower confidence bound of 70.88%. The sample mean Lean Mass is about 71.62%.
+
+Decision: Since the p-value (0.00037) is less than 0.06, we reject the null hypothesis.
+
+Conclusion: There is strong evidence that the average Lean Mass is greater than 70%. The confidence interval also supports this because the lower bound (70.88%) is above 70%, meaning we can be 94% confident that the true average Lean Mass in the population is higher than 70%.
+
+In simple terms, the data suggests that most people in this study have a slightly higher Lean Mass than 70% of their body weight.
+
+# **Task 9: Compare Glucose by CAD **
+
+```{r task9-glucose-cad, echo=TRUE, message=FALSE, warning=FALSE}
+# Separate glucose levels by CAD status
+glucose_noCAD <- medical$Glucose[medical$CAD == "No"]
+glucose_yesCAD <- medical$Glucose[medical$CAD == "Yes"]
+
+# 1. Check normality for both groups (Shapiro-Wilk Test at 1%)
+shapiro.test(glucose_noCAD)
+shapiro.test(glucose_yesCAD)
+
+# 2. Check equal variances (F-test at 1%)
+var.test(glucose_noCAD, glucose_yesCAD)
+
+# 3. Two-sample t-test (two-sided, α = 0.01)
+t_test_glucose <- t.test(Glucose ~ CAD, data = medical, var.equal = TRUE, conf.level = 0.99)
+t_test_glucose
+```
+Goal. We want to know if average Glucose is different for people with CAD vs without CAD.
+
+Hypotheses (two-sided, α = 0.01):
+
+H0: Mean glucose is the same for CAD and No-CAD.
+
+H1: Mean glucose is different for CAD and No-CAD.
+
+Assumption checks (at 1% level):
+
+Normality (Shapiro–Wilk): No-CAD p < 2.2e-16, CAD p = 0.00014 -> both p < 0.01, so not normal.
+
+Equal variances (F-test): p = 0.0258 -> p > 0.01, so we do not reject equal variances at 1%.
+(Note: the CAD group is small, so the strong non-normality makes the t-test less ideal; see note below.)
+
+Two-sample t-test (two-sided, alpha = 0.01):
+
+Means: No-CAD = 107.68, CAD = 136.55.
+
+t = −2.103, p = 0.0363 (99% CI for No–Yes difference: [−64.45, 6.71]).
+
+Decision: Because p = 0.0363 > 0.01, fail to reject H₀.
+
+Conclusion : At the 1% level, we do not have enough evidence to say the average glucose levels are different between people with CAD and those without. The 99% confidence interval includes 0, which means the true difference could be zero. Even though the sample averages differ (CAD is higher), the evidence isn’t strong enough at the stricter 1% threshold.
+
+Since both groups are not normal (and the CAD group is small), a non-parametric test (Wilcoxon/Mann–Whitney) is more appropriate. If you run it at alpha = 0.01 and its p-value is still > 0.01, the same conclusion (“no evidence of a difference at 1%”) holds.
+
